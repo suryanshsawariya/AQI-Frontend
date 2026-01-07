@@ -1,0 +1,37 @@
+# Core ML and Data Processing
+tensorflow>=2.13.0
+numpy>=1.24.0
+pandas>=2.0.0
+scikit-learn>=1.3.0
+
+# Explainable AI
+shap>=0.42.0
+lime>=0.2.0
+
+# Data Visualization and Analysis
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# System Monitoring and Utilities
+psutil>=5.9.0
+schedule>=1.2.0
+
+# Database and Storage
+sqlite3  # Built-in with Python
+json  # Built-in with Python
+
+# Development and Testing
+pytest>=7.4.0
+pytest-cov>=4.1.0
+black>=23.0.0
+flake8>=6.0.0
+
+# Edge Deployment Optimization
+tensorflow-lite>=2.13.0
+
+# Web Dashboard
+fastapi>=0.104.0
+uvicorn>=0.24.0
+jinja2>=3.1.0
+python-multipart>=0.0.6
+websockets>=12.0

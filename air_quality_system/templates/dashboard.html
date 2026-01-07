@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Air Quality Monitoring Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .dashboard-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2rem 0;
+            margin-bottom: 2rem;
+        }
+        .card {
+            border: none;
+            border-radius: 15px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+        }
+        .aqi-display {
+            font-size: 3rem;
+            font-weight: bold;
+            text-align: center;
+        }
+        .aqi-good { color: #28a745; }
+        .aqi-moderate { color: #ffc107; }
+        .aqi-unhealthy-sensitive { color: #fd7e14; }
+        .aqi-unhealthy { color: #dc3545; }
+        .aqi-very-unhealthy { color: #6f42c1; }
+        .aqi-hazardous { color: #6c757d; }
+        .sensor-status {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+        .status-connected { background-color: #28a745; }
+        .status-warning { background-color: #ffc107; }
+        .status-error { background-color: #dc3545; }
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin: 1rem 0;
+        }
+        .control-button {
+            margin: 0.25rem;
+        }
+        .system-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+        .stat-card {
+            background: white;
+            padding: 1rem;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .stat-label {
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="dashboard-header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1><i class="fas fa-wind"></i> Air Quality Monitoring Dashboard</h1>
+                    <p class="mb-0">Real-time air quality prediction and control system</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <div class="d-flex align-items-center justify-content-end">
+                        <span class="me-2">System Status:</span>
+                        <span id="system-status" class="badge bg-success">Online</span>
+                    </div>
+                    <small id="last-update">Last updated: --</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid">
+        <!-- Current AQI Display -->
+        <div class="row mb-4">
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body text-center">
+                        <h5 class="card-title"><i class="fas fa-gauge-high"></i> Current AQI</h5>
+                        <div id="current-aqi" class="aqi-display aqi-good">--</div>
+                        <div id="aqi-category" class="h5 mt-2">Loading...</div>
+                        <div id="aqi-description" class="text-muted">Fetching current air quality data...</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title"><i class="fas fa-microchip"></i> Sensor Status</h5>
+                        <div id="sensor-status">
+                            <div class="sensor-status">
+                                <div class="status-indicator status-connected"></div>
+                                <span>PM2.5 Sensor</span>
+                            </div>
+                            <div class="sensor-status">
+                                <div class="status-indicator status-connected"></div>
+                                <span>PM10 Sensor</span>
+                            </div>
+                            <div class="sensor-status">
+                                <div class="status-indicator status-connected"></div>
+                                <span>NO2 Sensor</span>
+                            </div>
+                            <div class="sensor-status">
+                                <div class="status-indicator status-connected"></div>
+                                <span>O3 Sensor</span>
+                            </div>
+                            <div class="sensor-status">
+                                <div class="status-indicator status-connected"></div>
+                                <span>Temperature</span>
+                            </div>
+                            <div class="sensor-status">
+                                <div class="status-indicator status-connected"></div>
+                                <span>Humidity</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h5 class="card-title"><i class="fas fa-cogs"></i> Control Actions</h5>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-primary control-button" onclick="triggerAction('air_purifier', 'activate')">
+                                <i class="fas fa-fan"></i> Activate Air Purifier
+                            </button>
+                            <button class="btn btn-info control-button" onclick="triggerAction('ventilation', 'increase')">
+                                <i class="fas fa-wind"></i> Increase Ventilation
+                            </button>
+                            <button class="btn btn-warning control-button" onclick="triggerAction('alert', 'send')">
+                                <i class="fas fa-bell"></i> Send Alert
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- System Statistics -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title"><i class="fas fa-chart-line"></i> System Statistics</h5>
+                        <div class="system-stats">
+                            <div class="stat-card">
+                                <div id="predictions-today" class="stat-value">--</div>
+                                <div class="stat-label">Predictions Today</div>
+                            </div>
+                            <div class="stat-card">
+                                <div id="actions-executed" class="stat-value">--</div>
+                                <div class="stat-label">Actions Executed</div>
+                            </div>
+                            <div class="stat-card">
+                                <div id="system-uptime" class="stat-value">--</div>
+                                <div class="stat-label">System Uptime (hrs)</div>
+                            </div>
+                            <div class="stat-card">
+                                <div id="prediction-accuracy" class="stat-value">--</div>
+                                <div class="stat-label">Prediction Accuracy</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title"><i class="fas fa-chart-area"></i> AQI Trend (24 Hours)</h5>
+                        <div class="chart-container">
+                            <canvas id="aqi-trend-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title"><i class="fas fa-chart-bar"></i> Pollutant Levels</h5>
+                        <div class="chart-container">
+                            <canvas id="pollutant-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title"><i class="fas fa-history"></i> Recent Predictions</h5>
+                        <div id="recent-predictions" class="list-group list-group-flush">
+                            <div class="list-group-item">Loading predictions...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title"><i class="fas fa-tasks"></i> Recent Control Actions</h5>
+                        <div id="recent-actions" class="list-group list-group-flush">
+                            <div class="list-group-item">Loading actions...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Global variables
+        let socket;
+        let aqiChart;
+        let pollutantChart;
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeWebSocket();
+            initializeCharts();
+            loadInitialData();
+            
+            // Update data every 30 seconds
+            setInterval(updateDashboard, 30000);
+        });
+
+        // WebSocket connection
+        function initializeWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws`;
+            
+            socket = new WebSocket(wsUrl);
+            
+            socket.onopen = function(event) {
+                console.log('WebSocket connected');
+                document.getElementById('system-status').textContent = 'Online';
+                document.getElementById('system-status').className = 'badge bg-success';
+            };
+            
+            socket.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                handleWebSocketMessage(data);
+            };
+            
+            socket.onclose = function(event) {
+                console.log('WebSocket disconnected');
+                document.getElementById('system-status').textContent = 'Offline';
+                document.getElementById('system-status').className = 'badge bg-danger';
+                
+                // Attempt to reconnect after 5 seconds
+                setTimeout(initializeWebSocket, 5000);
+            };
+            
+            socket.onerror = function(error) {
+                console.error('WebSocket error:', error);
+            };
+        }
+
+        // Handle WebSocket messages
+        function handleWebSocketMessage(data) {
+            switch(data.type) {
+                case 'status_update':
+                    updateSystemStatus(data.data);
+                    break;
+                case 'sensor_update':
+                    updateSensorData(data.data);
+                    break;
+                case 'prediction_update':
+                    updatePredictionData(data.data);
+                    break;
+                case 'control_action':
+                    updateControlActions(data.data);
+                    break;
+            }
+            
+            // Update last update time
+            document.getElementById('last-update').textContent = 
+                `Last updated: ${new Date(data.timestamp).toLocaleTimeString()}`;
+        }
+
+        // Initialize charts
+        function initializeCharts() {
+            // AQI Trend Chart
+            const aqiCtx = document.getElementById('aqi-trend-chart').getContext('2d');
+            aqiChart = new Chart(aqiCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'AQI',
+                        data: [],
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 300
+                        }
+                    }
+                }
+            });
+
+            // Pollutant Chart
+            const pollutantCtx = document.getElementById('pollutant-chart').getContext('2d');
+            pollutantChart = new Chart(pollutantCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['PM2.5', 'PM10', 'NO2', 'SO2', 'CO', 'O3'],
+                    datasets: [{
+                        label: 'Current Levels',
+                        data: [0, 0, 0, 0, 0, 0],
+                        backgroundColor: [
+                            '#ff6384',
+                            '#36a2eb',
+                            '#cc65fe',
+                            '#ffce56',
+                            '#4bc0c0',
+                            '#ff9f40'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        // Load initial data
+        async function loadInitialData() {
+            try {
+                // Load current AQI
+                const aqiResponse = await fetch('/api/current-aqi');
+                const aqiData = await aqiResponse.json();
+                if (aqiData.success && aqiData.data.prediction) {
+                    updateCurrentAQI(aqiData.data.prediction);
+                }
+
+                // Load historical data for charts
+                const historyResponse = await fetch('/api/historical-data?days=1');
+                const historyData = await historyResponse.json();
+                if (historyData.success) {
+                    updateCharts(historyData.data);
+                }
+
+                // Load recent predictions and actions
+                updateRecentActivity();
+                
+            } catch (error) {
+                console.error('Error loading initial data:', error);
+            }
+        }
+
+        // Update dashboard data
+        async function updateDashboard() {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                if (data.success) {
+                    updateSystemStatus(data.data);
+                }
+            } catch (error) {
+                console.error('Error updating dashboard:', error);
+            }
+        }
+
+        // Update current AQI display
+        function updateCurrentAQI(prediction) {
+            const aqiValue = Math.round(prediction.aqi_value);
+            const category = prediction.aqi_category;
+            
+            document.getElementById('current-aqi').textContent = aqiValue;
+            document.getElementById('aqi-category').textContent = category;
+            
+            // Update AQI color class
+            const aqiElement = document.getElementById('current-aqi');
+            aqiElement.className = 'aqi-display ' + getAQIColorClass(category);
+            
+            // Update description
+            document.getElementById('aqi-description').textContent = getAQIDescription(category);
+        }
+
+        // Get AQI color class
+        function getAQIColorClass(category) {
+            const colorMap = {
+                'Good': 'aqi-good',
+                'Moderate': 'aqi-moderate',
+                'Unhealthy for Sensitive Groups': 'aqi-unhealthy-sensitive',
+                'Unhealthy': 'aqi-unhealthy',
+                'Very Unhealthy': 'aqi-very-unhealthy',
+                'Hazardous': 'aqi-hazardous'
+            };
+            return colorMap[category] || 'aqi-good';
+        }
+
+        // Get AQI description
+        function getAQIDescription(category) {
+            const descriptions = {
+                'Good': 'Air quality is satisfactory and poses little or no risk.',
+                'Moderate': 'Air quality is acceptable for most people.',
+                'Unhealthy for Sensitive Groups': 'Sensitive individuals may experience health effects.',
+                'Unhealthy': 'Everyone may experience health effects.',
+                'Very Unhealthy': 'Health alert: everyone may experience serious health effects.',
+                'Hazardous': 'Health warnings of emergency conditions.'
+            };
+            return descriptions[category] || 'Air quality information unavailable.';
+        }
+
+        // Update system status
+        function updateSystemStatus(status) {
+            // Update statistics
+            if (status.processing) {
+                document.getElementById('predictions-today').textContent = 
+                    status.processing.predictions_generated || '--';
+            }
+            
+            if (status.health && status.health.uptime_hours) {
+                document.getElementById('system-uptime').textContent = 
+                    Math.round(status.health.uptime_hours);
+            }
+        }
+
+        // Update charts with historical data
+        function updateCharts(data) {
+            if (data.predictions && data.predictions.length > 0) {
+                const labels = data.predictions.map(p => 
+                    new Date(p.timestamp).toLocaleTimeString()
+                );
+                const values = data.predictions.map(p => p.aqi_value);
+                
+                aqiChart.data.labels = labels;
+                aqiChart.data.datasets[0].data = values;
+                aqiChart.update();
+            }
+            
+            if (data.sensor_readings && data.sensor_readings.length > 0) {
+                const latest = data.sensor_readings[data.sensor_readings.length - 1];
+                pollutantChart.data.datasets[0].data = [
+                    latest.pm25 || 0,
+                    latest.pm10 || 0,
+                    latest.no2 || 0,
+                    latest.so2 || 0,
+                    latest.co || 0,
+                    latest.o3 || 0
+                ];
+                pollutantChart.update();
+            }
+        }
+
+        // Update recent activity
+        async function updateRecentActivity() {
+            try {
+                // Recent predictions
+                const predResponse = await fetch('/api/predictions?hours=6');
+                const predData = await predResponse.json();
+                if (predData.success) {
+                    updateRecentPredictions(predData.data);
+                }
+
+                // Recent actions
+                const actionResponse = await fetch('/api/control-actions?hours=6');
+                const actionData = await actionResponse.json();
+                if (actionData.success) {
+                    updateRecentActions(actionData.data);
+                }
+            } catch (error) {
+                console.error('Error updating recent activity:', error);
+            }
+        }
+
+        // Update recent predictions list
+        function updateRecentPredictions(predictions) {
+            const container = document.getElementById('recent-predictions');
+            if (predictions.length === 0) {
+                container.innerHTML = '<div class="list-group-item">No recent predictions</div>';
+                return;
+            }
+
+            container.innerHTML = predictions.slice(0, 5).map(pred => `
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>AQI ${Math.round(pred.aqi_value)}</strong> - ${pred.aqi_category}
+                        <br><small class="text-muted">${new Date(pred.timestamp).toLocaleString()}</small>
+                    </div>
+                    <span class="badge bg-primary rounded-pill">${Math.round(pred.confidence * 100)}%</span>
+                </div>
+            `).join('');
+        }
+
+        // Update recent actions list
+        function updateRecentActions(actions) {
+            const container = document.getElementById('recent-actions');
+            if (actions.length === 0) {
+                container.innerHTML = '<div class="list-group-item">No recent actions</div>';
+                return;
+            }
+
+            container.innerHTML = actions.slice(0, 5).map(action => `
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>${action.action_type}</strong> - ${action.device_id}
+                        <br><small class="text-muted">${new Date(action.timestamp).toLocaleString()}</small>
+                    </div>
+                    <span class="badge ${action.success ? 'bg-success' : 'bg-danger'} rounded-pill">
+                        ${action.success ? 'Success' : 'Failed'}
+                    </span>
+                </div>
+            `).join('');
+        }
+
+        // Trigger control action
+        async function triggerAction(deviceId, actionType) {
+            try {
+                const response = await fetch('/api/control-action', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        device_id: deviceId,
+                        action_type: actionType,
+                        parameters: {},
+                        priority: 1
+                    })
+                });
+
+                const result = await response.json();
+                if (result.success) {
+                    // Show success message
+                    showNotification('Control action executed successfully', 'success');
+                    // Refresh recent actions
+                    updateRecentActivity();
+                } else {
+                    showNotification('Failed to execute control action', 'error');
+                }
+            } catch (error) {
+                console.error('Error triggering action:', error);
+                showNotification('Error executing control action', 'error');
+            }
+        }
+
+        // Show notification
+        function showNotification(message, type) {
+            // Create a simple toast notification
+            const toast = document.createElement('div');
+            toast.className = `alert alert-${type === 'success' ? 'success' : 'danger'} position-fixed`;
+            toast.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+            toast.textContent = message;
+            
+            document.body.appendChild(toast);
+            
+            // Remove after 3 seconds
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
